@@ -1,6 +1,6 @@
 [package]
 name = "helper"
-version = "1.0.2"
+version = "1.0.3"
 description = "Помощник — справочник законов Russia Online поверх игры"
 authors = ["Oldsmob1le"]
 license = "MIT"
