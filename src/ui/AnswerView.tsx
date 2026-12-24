@@ -298,6 +298,7 @@ export function AnswerView({
   const groups: [string, CheckedNorm[]][] = lawSide.length && ruleSide.length
     ? [[RULE_SIDE, ruleSide], [LAW_SIDE, lawSide]]
     : [[ruleSide.length ? RULE_SIDE : 'Применимые нормы', validation.norms]];
+  const isStall = analysis.perspective === 'citizen';
 
   return (
     <div className="answer">
@@ -328,8 +329,13 @@ export function AnswerView({
       {/* The gist in a sentence or two, before the side's points and the articles: what a short answer is. */}
       {answer.situation && <p className="ai__line ai__gist">{answer.situation}</p>}
 
+      {/* In Сдерживание (citizen), show concrete motions & rights immediately at the top without Наказание / Применимые нормы. */}
+      {isStall && answer.guide && answer.guide.length > 0 && (
+        <Guide items={answer.guide} perspective="citizen" sources={byId} onOpen={onOpen} />
+      )}
+
       {/* The punishment and the articles stay at hand; the rest of the analysis folds away. */}
-      {(answer.punishment || calculation) && (
+      {!isStall && (answer.punishment || calculation) && (
         <Block title="Наказание">
           {answer.punishment && (
             <p className="ai__line">
@@ -350,7 +356,7 @@ export function AnswerView({
         </Block>
       )}
 
-      {groups.map(([title, norms]) => norms.length > 0 && (
+      {!isStall && groups.map(([title, norms]) => norms.length > 0 && (
         <Block key={title} title={title}>
           <ul className="sources">
             {norms.map((checked, i) => (
@@ -369,10 +375,10 @@ export function AnswerView({
       ))}
 
       {/* The side's steps, what was broken, the procedure and what is unsure: for whoever reads on — none of it, no fold at all. */}
-      {((answer.guide && answer.guide.length > 0 && analysis.perspective) || answer.violation || answer.procedure.length > 0 || answer.uncertainty.length > 0 || answer.assumptions.length > 0) && (
+      {((!isStall && answer.guide && answer.guide.length > 0 && analysis.perspective) || answer.violation || answer.procedure.length > 0 || answer.uncertainty.length > 0 || answer.assumptions.length > 0) && (
         <details className="answer__more">
           <summary>Подробный разбор</summary>
-          {answer.guide && answer.guide.length > 0 && analysis.perspective && (
+          {!isStall && answer.guide && answer.guide.length > 0 && analysis.perspective && (
             <Guide items={answer.guide} perspective={analysis.perspective} sources={byId} onOpen={onOpen} />
           )}
           {answer.violation && (

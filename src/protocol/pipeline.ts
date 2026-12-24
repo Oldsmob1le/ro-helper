@@ -299,7 +299,37 @@ export async function analyse(input: AnalyseInput): Promise<Analysis> {
   const side = (perspective ? PERSPECTIVE_TERMS[perspective] : []).flatMap((words) =>
     ownCharters(searchArticles(inScope, `${words} `, { boostDocuments: organization?.documents, limit: 2 }), pack, organization, searchText).filter((hit) => hit.document.kind !== 'penal-code'),
   );
+  // Always include top matching articles from the player's own organization's primary laws/charters (e.g. 5-ФЗ for FSB, 6-ФЗ for Police).
+  const orgPack: ServerPack | null =
+    scope !== 'server_rule' && organization?.documents?.length
+      ? { ...inScope, documents: inScope.documents.filter((d) => organization.documents.includes(d.id)) }
+      : null;
+  const orgHits =
+    orgPack && orgPack.documents.length
+      ? searchArticles(orgPack, `${searchText} ${phrases.join(' ')}`, { limit: depth === 'quick' ? 3 : 4 })
+      : [];
+  const upkStall =
+    perspective === 'citizen' && scope !== 'server_rule'
+      ? (() => {
+          const upk = inScope.documents.find((d) => /упк/i.test(d.short));
+          if (!upk) return [];
+          return ['26', '51', '52', '53', '60', '61', '62', '63']
+            .map((num) => upk.articles.find((a) => a.number === num))
+            .filter((a): a is NonNullable<typeof a> => !!a)
+            .map((article) => ({ document: upk, article }));
+        })()
+      : [];
   const own = new Set(pickedUk.map((hit) => hit.article.id));
+  const upkExtra = upkStall.filter((hit) => {
+    if (own.has(hit.article.id)) return false;
+    own.add(hit.article.id);
+    return true;
+  });
+  const orgExtra = orgHits.filter((hit) => {
+    if (own.has(hit.article.id)) return false;
+    own.add(hit.article.id);
+    return true;
+  });
   const foundDedup = found.filter((hit) => {
     if (own.has(hit.article.id)) return false;
     own.add(hit.article.id);
@@ -310,7 +340,7 @@ export async function analyse(input: AnalyseInput): Promise<Analysis> {
     .slice(0, depth === 'quick' ? 5 : 8);
   for (const hit of penalExtra) own.add(hit.article.id);
   const extra = side.filter((hit, i) => !own.has(hit.article.id) && side.findIndex((h) => h.article.id === hit.article.id) === i).slice(0, depth === 'quick' ? QUICK_SIDE_SOURCES : SIDE_SOURCES);
-  const combined = [...pickedUk, ...foundDedup.slice(0, depth === 'quick' ? Math.max(4, most - pickedUk.length) : Math.max(6, most - pickedUk.length - penalExtra.length - extra.length)), ...penalExtra, ...extra.map(({ article, document }) => ({ article, document }))];
+  const combined = [...pickedUk, ...upkExtra, ...orgExtra, ...foundDedup.slice(0, depth === 'quick' ? Math.max(4, most - pickedUk.length - upkExtra.length - orgExtra.length) : Math.max(6, most - pickedUk.length - upkExtra.length - orgExtra.length - penalExtra.length - extra.length)), ...penalExtra, ...extra.map(({ article, document }) => ({ article, document }))];
   const sources = withEvidence(labelSources(combined));
   const context = buildContext({ pack, organization, message, sources, perspective, previous });
   // A first question may be answered again to anyone who asks it with the same laws (ADR 0007); a follow-up is its own case.

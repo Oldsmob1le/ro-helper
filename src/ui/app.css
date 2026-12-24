@@ -6828,8 +6828,9 @@ select option {
 .ai__mode-heading { flex: 1 1 auto; min-width: 0; margin-bottom: 0; }
 .ai__mode-heading h2 { margin: 0 0 4px; font-size: 19px; line-height: 1.4; font-weight: 600; }
 .ai__mode-heading p { margin: 0; font-size: 12px; line-height: 1.6; color: var(--text-muted); }
-.ai__head .ai__tabs { flex-wrap: wrap; }
-.ai .ai__new, .ai .ai__chip, .ai .tabs__btn { border-radius: 5px; font-size: 12px; font-weight: 500; }
+.ai__head .ai__tabs { flex-wrap: nowrap; margin: 0; padding: 3px; height: 34px; box-sizing: border-box; border-radius: 7px; display: inline-flex; align-items: center; align-self: center; }
+.ai__head .tabs__btn { height: 28px; padding: 0 12px; border-radius: 5px; display: inline-flex; align-items: center; font-size: 12px; font-weight: 500; }
+.ai__head .ai__new { height: 34px; margin: 0; padding: 0 12px; border-radius: 7px; display: inline-flex; align-items: center; align-self: center; font-size: 12px; font-weight: 500; }
 .ai__intro { align-items: flex-start; text-align: left; padding: 16px 0; gap: 12px; }
 .ai__hello-icon { width: 30px; height: 30px; border-radius: 5px; background: var(--surface); color: var(--text-muted); }
 .ai__hello-icon svg { width: 20px; height: 20px; }

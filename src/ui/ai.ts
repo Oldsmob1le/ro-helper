@@ -47,15 +47,16 @@ export const AI_KEY_URL = 'https://aistudio.google.com/apikey';
 export const PERSPECTIVES: { id: Perspective; label: string }[] = [
   { id: 'state', label: 'Атака' },
   { id: 'lawyer', label: 'Защита' },
+  { id: 'citizen', label: 'Сдерживание' },
 ];
 
 /**
- * Only two sides: Атака (state / prosecution / qualification) and Защита (defense / rights).
+ * Three modes: Атака (state), Защита (lawyer), Сдерживание (citizen — procedural stalling & release tactics).
  */
 const PROFILE_PERSPECTIVES: Record<AiProfile, Perspective[]> = {
-  citizen: ['state', 'lawyer'],
-  state: ['state', 'lawyer'],
-  crime: ['state', 'lawyer'],
+  citizen: ['state', 'lawyer', 'citizen'],
+  state: ['state', 'lawyer', 'citizen'],
+  crime: ['state', 'lawyer', 'citizen'],
 };
 export const perspectivesFor = (organization?: Organization): Perspective[] => PROFILE_PERSPECTIVES[aiProfileOf(organization)];
 
