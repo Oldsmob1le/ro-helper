@@ -45,7 +45,7 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ],
-    "createUpdaterArtifacts": false,
+    "createUpdaterArtifacts": true,
     "publisher": "Oldsmob1le",
     "copyright": "© 2026 Oldsmob1le",
     "category": "Utility",
@@ -64,7 +64,7 @@
   },
   "plugins": {
     "updater": {
-      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDE5NEIzRkQwOEE1MDAwOEYKUldTUEFGQ0swRDlMR1k2QnYyZ2FmVWdQdGRzT3BGU1RaUUtnb2tlT29qL2dPT1UvOEUybC96R2gK",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDdGRENDMkQwRkQ1RjIxNzEKUldSeElWLzkwTUxjZjVLNjNWcGxnbmRrRnQraGVaV1doMDZzbnNHMFo4c1FDV2tHVnU2L3VKY28K",
       "endpoints": [
         "https://github.com/Oldsmob1le/ro-helper/releases/latest/download/latest.json"
       ],
