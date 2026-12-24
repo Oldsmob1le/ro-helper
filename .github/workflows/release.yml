@@ -56,7 +56,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           tagName: ${{ github.ref_name }}
-          releaseName: Release ${{ steps.notes.outputs.version }}
+          releaseName: helper-${{ steps.notes.outputs.version }}
           releaseBody: |
             ## Что нового
 
@@ -64,6 +64,6 @@ jobs:
 
             ## Установка
 
-            Скачайте `RO-Helper_${{ steps.notes.outputs.version }}_x64-setup.exe` ниже и запустите. Установщик без цифровой подписи, поэтому Windows может показать «Windows защитила ваш компьютер» — нажмите «Подробнее» → «Выполнить в любом случае».
+            Скачайте `helper-${{ steps.notes.outputs.version }}_x64-setup.exe` ниже и запустите. Установщик без цифровой подписи, поэтому Windows может показать «Windows защитила ваш компьютер» — нажмите «Подробнее» → «Выполнить в любом случае».
           releaseDraft: false
-          releaseAssetNamePattern: RO-Helper_[version]_[arch][setup][ext]
+          releaseAssetNamePattern: helper-[version]_[arch][setup][ext]

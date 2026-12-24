@@ -17,7 +17,7 @@ const TOP: f64 = 0.12;
 /// drops). The first time it takes a moment to show; after that, at once.
 fn create_quick_window(app: &AppHandle) -> tauri::Result<()> {
   WebviewWindowBuilder::new(app, QUICK_LABEL, WebviewUrl::App("index.html".into()))
-    .title("Кремлёвский Ассистент — быстрый поиск")
+    .title("Помощник — быстрый поиск")
     .inner_size(WIDTH, 120.0)
     .decorations(false)
     .transparent(true)

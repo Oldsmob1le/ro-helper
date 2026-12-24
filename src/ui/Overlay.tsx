@@ -256,8 +256,8 @@ export function Overlay({
       if (!active || told === found || putOff === found) return;
       const toast: Toast = {
         id: `update-${found}`,
-        title: 'Вышло обновление Кремлёвского Ассистента',
-        text: `Версия ${found}. Откройте ассистент (${formatHotkey(profile.hotkey)}) и нажмите «Обновить».`,
+        title: 'Вышло обновление Помощника',
+        text: `Версия ${found}. Откройте Помощник (${formatHotkey(profile.hotkey)}) и нажмите «Обновить».`,
       };
       void platform.showToast(toast);
       // In the browser there is no window over the game: the stand-in scene shows the notice itself.

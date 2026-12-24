@@ -110,7 +110,7 @@ describe('updates of the app', () => {
     await user.click(screen.getByRole('button', { name: 'Настройки' }));
     await selectSettingsSection(user, 'Законы и обновления');
     await selectSettingsSection(user, 'О программе');
-    expect(settings()).toHaveTextContent(`Кремлёвский Ассистент ${APP_VERSION} · авторы skyze и AidenArokij`);
+    expect(settings()).toHaveTextContent(`Помощник ${APP_VERSION} · Oldsmob1le`);
     await user.click(within(settings()).getByRole('button', { name: 'GitHub' }));
     expect(platform.calls.at(-1)?.args).toEqual(['https://github.com/skyyyzeee/ro-helper']);
     await user.click(within(settings()).getByRole('button', { name: 'Discord' }));
@@ -148,7 +148,7 @@ describe('updates of the app', () => {
     const { platform } = await renderApp({ platform: { update: { version: '1.1.0' } } });
     await vi.waitFor(() => expect(platform.state.toast).not.toBeNull());
     expect(platform.state.toast).toMatchObject({
-      title: 'Вышло обновление Кремлёвского Ассистента',
+      title: 'Вышло обновление Помощника',
       text: 'Версия 1.1.0. Откройте ассистент (Alt + Q) и нажмите «Обновить».',
     });
     expect(platform.settings.get(TOASTED_KEY)).toBe('1.1.0');

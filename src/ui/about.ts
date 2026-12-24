@@ -3,11 +3,11 @@ declare const __APP_VERSION__: string;
 /** This build's version, from package.json. */
 export const APP_VERSION = __APP_VERSION__;
 
-/** Who made it: skyze, and AidenArokij — the AI helper and its server. */
-export const AUTHORS = ['skyze', 'AidenArokij'];
+/** Who made it. */
+export const AUTHORS = ['Oldsmob1le'];
 
 export const LINKS = {
-  repository: 'https://github.com/skyyyzeee/ro-helper',
+  repository: 'https://github.com/Oldsmob1le/ro-helper',
   discord: 'https://discord.gg/VBNn86EmDd',
 };
 

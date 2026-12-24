@@ -1,11 +1,11 @@
 {
-  "identifier": "com.skyze.rohelper.workspace",
-  "productName": "Кремлёвский Ассистент — Workspace",
+  "identifier": "com.helper.app.workspace",
+  "productName": "Помощник — Workspace",
   "app": {
     "windows": [
       {
         "label": "main",
-        "title": "Кремлёвский Ассистент — Workspace",
+        "title": "Помощник — Workspace",
         "width": 1180,
         "height": 760,
         "minWidth": 720,

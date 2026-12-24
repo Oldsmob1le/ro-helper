@@ -1,9 +1,9 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "Помощник",
-  "mainBinaryName": "ro-helper",
+  "mainBinaryName": "helper",
   "version": "../package.json",
-  "identifier": "com.skyze.rohelper",
+  "identifier": "com.helper.app",
   "build": {
     "frontendDist": "../dist",
     "devUrl": "http://127.0.0.1:1420",
@@ -46,11 +46,11 @@
       "icons/icon.ico"
     ],
     "createUpdaterArtifacts": false,
-    "publisher": "skyze",
-    "copyright": "© 2026 skyze",
+    "publisher": "Oldsmob1le",
+    "copyright": "© 2026 Oldsmob1le",
     "category": "Utility",
-    "shortDescription": "Законы Russia Online поверх игры",
-    "longDescription": "Законы, уставы и правила серверов Russia Online в окне поверх игры: поиск, калькулятор срока и штрафа, закреплённые карточки, ИИ-разбор ситуаций.",
+    "shortDescription": "Помощник — законы Russia Online поверх игры",
+    "longDescription": "Законы, уставы и правила серверов Russia Online в окне поверх игры: поиск, закреплённые карточки и ИИ-разбор ситуаций.",
     "windows": {
       "nsis": {
         "installMode": "currentUser",
@@ -58,10 +58,7 @@
           "Russian"
         ],
         "displayLanguageSelector": false,
-        "installerIcon": "icons/icon.ico",
-        "headerImage": "windows/header.bmp",
-        "sidebarImage": "windows/sidebar.bmp",
-        "installerHooks": "windows/hooks.nsh"
+        "installerIcon": "icons/icon.ico"
       }
     }
   },
@@ -69,7 +66,7 @@
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDE5NEIzRkQwOEE1MDAwOEYKUldTUEFGQ0swRDlMR1k2QnYyZ2FmVWdQdGRzT3BGU1RaUUtnb2tlT29qL2dPT1UvOEUybC96R2gK",
       "endpoints": [
-        "https://github.com/skyyyzeee/ro-helper/releases/latest/download/latest.json"
+        "https://github.com/Oldsmob1le/ro-helper/releases/latest/download/latest.json"
       ],
       "windows": {
         "installMode": "passive"
