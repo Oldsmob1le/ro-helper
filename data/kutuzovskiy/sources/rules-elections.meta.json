@@ -1,0 +1,23 @@
+{
+  "id": "rules-elections",
+  "short": "Правила",
+  "title": "Правила предвыборной гонки",
+  "aliases": [
+    "пвыборы"
+  ],
+  "kind": "rules",
+  "category": "rules",
+  "format": "points",
+  "unit": "point",
+  "thread": 32940,
+  "url": "https://forum.russia.online/threads/32940/",
+  "catalog": "https://forum.russia.online/forums/kutuzovskii.1631/",
+  "postIds": [
+    100125
+  ],
+  "posted": "2026-10-04T22:16:47+03:00",
+  "lastEdited": "2026-10-04T22:16:47+03:00",
+  "snapshotAt": "2026-12-02",
+  "checkedAt": "2026-12-18T21:18:14.811Z",
+  "editDateKnown": false
+}

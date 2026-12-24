@@ -1,0 +1,23 @@
+{
+  "id": "rules-elections",
+  "short": "Правила",
+  "title": "Правила предвыборной гонки",
+  "aliases": [
+    "пвыборы"
+  ],
+  "kind": "rules",
+  "category": "rules",
+  "format": "points",
+  "unit": "point",
+  "thread": 31700,
+  "url": "https://forum.russia.online/threads/31700/",
+  "catalog": "https://forum.russia.online/forums/tverskoi.1630/",
+  "postIds": [
+    96181
+  ],
+  "posted": "2026-10-02T10:15:25+03:00",
+  "lastEdited": "2026-10-02T10:15:25+03:00",
+  "snapshotAt": "2026-12-02",
+  "checkedAt": "2026-12-18T21:18:14.811Z",
+  "editDateKnown": false
+}

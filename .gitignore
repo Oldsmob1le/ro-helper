@@ -1,0 +1,17 @@
+# Dependencies and builds
+node_modules/
+dist/
+src-tauri/target/
+src-tauri/gen/
+*.tsbuildinfo
+
+# Local
+.vite/
+.cache/forum-import/
+.cache/forum-audit/
+*.log
+.env
+.env.*
+
+# Assembled design canvas (large, rebuilt from design/mockup/*.dc.html)
+design/mockup/ro-helper-mockup.html

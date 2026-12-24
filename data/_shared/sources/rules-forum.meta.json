@@ -1,0 +1,22 @@
+{
+  "id": "rules-forum",
+  "short": "Правила",
+  "title": "Форумные правила",
+  "aliases": [
+    "пфорум"
+  ],
+  "kind": "rules",
+  "category": "rules",
+  "format": "points",
+  "unit": "point",
+  "thread": 7,
+  "url": "https://forum.russia.online/threads/forumnyye-pravila.7/",
+  "posted": "2026-07-25T16:15:09+03:00",
+  "lastEdited": "2026-11-08T13:36:34+03:00",
+  "snapshotAt": "2026-12-02",
+  "catalog": "https://forum.russia.online/forums/general-server-rules/",
+  "postIds": [
+    7
+  ],
+  "checkedAt": "2026-12-18T21:18:14.811Z"
+}

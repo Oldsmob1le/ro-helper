@@ -1,0 +1,22 @@
+{
+  "id": "rules-main",
+  "short": "Правила",
+  "title": "Основные правила проекта",
+  "aliases": [
+    "опп"
+  ],
+  "kind": "rules",
+  "category": "rules",
+  "format": "points",
+  "unit": "point",
+  "thread": 1,
+  "url": "https://forum.russia.online/threads/osnovnyye-pravila-proyekta.1/",
+  "posted": "2026-07-25T16:09:34+03:00",
+  "lastEdited": "2026-12-13T15:49:21+03:00",
+  "snapshotAt": "2026-12-18",
+  "catalog": "https://forum.russia.online/forums/general-server-rules/",
+  "postIds": [
+    1
+  ],
+  "checkedAt": "2026-12-18T21:18:14.811Z"
+}

@@ -1,0 +1,745 @@
+import { useEffect, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
+import { packLabel, type Organization, type ServerPack } from '../core';
+import { usePlatform } from '../platform/PlatformContext';
+import { useRef } from 'react';
+import { type PinnedCardSummary } from './PinnedCardsList';
+import { AdminSection } from './AdminView';
+import { AiMarksAdmin } from './AiMarksAdmin';
+import { useCapabilities } from './roles';
+import { KeysBlock, type KeysBlockProps } from './KeysBlock';
+import { type AppearanceControl } from './appearance';
+import { AI_SERVER } from './about';
+import { AI_CUSTOM_SETTING, AI_KEY_SETTING, AI_KEY_URL, AI_PROVIDER_SETTING, AI_SERVER_SETTING, DEFAULT_DEEPSEEK_MODEL, DEFAULT_DEEPSEEK_URL, type AiProvider } from './ai';
+import { openaiProvider, type CustomAi } from '../protocol';
+import { AdminIcon, BookIcon, KeyboardIcon, SparkIcon, TuneIcon, WarnIcon } from './icons';
+import { formatDate } from './lawBits';
+import { STREAMER_KEY } from './overlaySettings';
+import { type Note } from './notes';
+import type { Laws, LawsStatus } from './laws';
+import type { Updates } from './updates';
+
+/** What a check from the settings found, beside its button. */
+function updateNote(status: Updates['status']): string | null {
+  switch (status.kind) {
+    case 'checking':
+      return 'Проверяю…';
+    case 'latest':
+      return 'Установлена последняя версия';
+    case 'offline':
+      return 'Нет связи с GitHub';
+    case 'available':
+    case 'failed':
+      return `Доступна версия ${status.update.version}`;
+    case 'installing':
+      return 'Обновляю…';
+    default:
+      return null;
+  }
+}
+
+/** What a check for newer laws found, beside its button. */
+function lawsNote(status: LawsStatus): string | null {
+  switch (status.kind) {
+    case 'checking':
+      return 'Проверяю…';
+    case 'latest':
+      return 'Законы актуальны';
+    case 'offline':
+      return 'Нет связи с GitHub';
+    case 'updated':
+      return 'Загружены новые законы';
+    default:
+      return null;
+  }
+}
+
+/** The parts of the settings, in the column on their left: the account on top, then these. */
+export type SettingsSection = 'account' | 'main' | 'ai' | 'look' | 'pinned' | 'laws' | 'keys' | 'faq' | 'about' | 'admin';
+const SECTIONS: { id: SettingsSection; label: string; icon: ReactNode }[] = [
+  { id: 'main', label: 'Основное', icon: <TuneIcon /> },
+  { id: 'ai', label: 'ИИ', icon: <SparkIcon size={18} /> },
+  { id: 'laws', label: 'Законы и обновления', icon: <BookIcon /> },
+  { id: 'keys', label: 'Клавиши', icon: <KeyboardIcon /> },
+];
+/** The admin's part, after the rest — shown to the admin only. */
+const ADMIN_SECTION = { id: 'admin' as const, label: 'Администратор', icon: <AdminIcon /> };
+const sectionId = (id: SettingsSection) => `settings-${id}`;
+const SECTION_HINTS: Record<SettingsSection, string> = {
+  account: 'Профиль, вход и синхронизация.',
+  main: 'Сервер и поведение приложения.',
+  ai: 'Источник ответов ИИ.',
+  look: 'Тема, цвет и читаемость интерфейса.',
+  pinned: 'Карточки, заметки и сохранённые наборы.',
+  laws: 'Актуальность базы и обновления приложения.',
+  keys: 'Сочетания клавиш и заготовки для чата.',
+  faq: 'Ответы на частые вопросы.',
+  about: 'Версия, авторы и обратная связь.',
+  admin: 'Управление доступом и обратной связью.',
+};
+
+/** One block of the settings, with its heading. */
+function Block({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="set" aria-label={title}>
+      <h3 className="set__title">{title}</h3>
+      <div className="set__rows">{children}</div>
+    </section>
+  );
+}
+
+/** A line of a block: what it is on the left, the value and the control on the right. */
+function Row({ label, value, children }: { label: string; value?: ReactNode; children?: ReactNode }) {
+  return (
+    <div className="set__row">
+      <span className="set__label">{label}</span>
+      {value !== undefined && <span className="set__value">{value}</span>}
+      <span className="sp" />
+      {children}
+    </div>
+  );
+}
+
+/** The player's Gemini key for the AI analysis: kept in the settings file on this computer, shown only as a mask. */
+function AiKeyField() {
+  const platform = usePlatform();
+  const [saved, setSaved] = useState<boolean | null>(null);
+  const [key, setKey] = useState('');
+  const [note, setNote] = useState<string | null>(null);
+  useEffect(() => {
+    void platform.readSetting<string>(AI_KEY_SETTING).then((value) => setSaved(!!value?.trim()));
+  }, [platform]);
+  const save = (event: FormEvent) => {
+    event.preventDefault();
+    const value = key.trim();
+    if (!value) return;
+    void platform.writeSetting(AI_KEY_SETTING, value).then(() => {
+      setSaved(true);
+      setKey('');
+      setNote('Ключ сохранён');
+    });
+  };
+  const remove = () =>
+    void platform.writeSetting(AI_KEY_SETTING, '').then(() => {
+      setSaved(false);
+      setNote('Ключ удалён');
+    });
+  return (
+    <>
+      <Row label="Ключ Gemini" value={saved === null ? '…' : saved ? 'сохранён' : 'не задан'}>
+        {saved && (
+          <button className="settings__button" type="button" onClick={remove}>
+            Удалить
+          </button>
+        )}
+      </Row>
+      <form className="set__row presets__form" onSubmit={save}>
+        <input
+          className="presets__input"
+          type="password"
+          aria-label="Ключ Gemini"
+          placeholder={saved ? 'Вставьте новый ключ, чтобы заменить' : 'Вставьте ключ: AIza…'}
+          autoComplete="off"
+          spellCheck={false}
+          value={key}
+          onChange={(e) => {
+            setKey(e.target.value);
+            setNote(null);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape' && key) {
+              e.stopPropagation();
+              setKey('');
+            }
+          }}
+        />
+        <button className="settings__button" type="submit" disabled={!key.trim()}>
+          Сохранить
+        </button>
+      </form>
+      {note && (
+        <span className="settings__note" role="status">
+          {note}
+        </span>
+      )}
+      <p className="set__hint">
+        Ключ бесплатный, у каждого игрока свой. Он хранится только на этом компьютере.{' '}
+        <button className="link" type="button" onClick={() => void platform.openExternal(AI_KEY_URL)}>
+          Получить ключ на aistudio.google.com
+        </button>
+      </p>
+    </>
+  );
+}
+
+/**
+ * The player's own OpenAI-compatible AI (issue #2): its address, model and key, in the settings file on this
+ * computer only. The key is shown only as a mask; an empty key field keeps the saved one.
+ */
+function CustomAiField() {
+  const platform = usePlatform();
+  const [saved, setSaved] = useState<Partial<CustomAi> | null>(null);
+  const [url, setUrl] = useState(DEFAULT_DEEPSEEK_URL);
+  const [model, setModel] = useState(DEFAULT_DEEPSEEK_MODEL);
+  const [key, setKey] = useState('');
+  const [note, setNote] = useState<string | null>(null);
+  const [testing, setTesting] = useState(false);
+  useEffect(() => {
+    void platform.readSetting<Partial<CustomAi>>(AI_CUSTOM_SETTING).then((value) => {
+      setSaved(value ?? {});
+      setUrl(value?.url?.trim() || DEFAULT_DEEPSEEK_URL);
+      setModel(value?.model?.trim() || DEFAULT_DEEPSEEK_MODEL);
+    });
+  }, [platform]);
+  const address = url.trim();
+  const valid = /^https?:\/\/\S+$/i.test(address) && !!model.trim();
+  const save = (event: FormEvent) => {
+    event.preventDefault();
+    if (!valid) return;
+    const next: CustomAi = { url: address, model: model.trim(), key: key.trim() || (saved?.key ?? '') };
+    void platform.writeSetting(AI_CUSTOM_SETTING, next).then(() => {
+      setSaved(next);
+      setKey('');
+      setNote('Сохранено');
+    });
+  };
+  const testConnection = async () => {
+    const activeKey = key.trim() || (saved?.key ?? '');
+    if (!valid) return;
+    if (!activeKey) {
+      setNote('Сначала вставьте API-ключ DeepSeek');
+      return;
+    }
+    setTesting(true);
+    setNote('Проверяю подключение к DeepSeek…');
+    try {
+      const answer = await openaiProvider({ url: address, model: model.trim(), key: activeKey }).complete({
+        system: 'Ответь одним словом: ОК.',
+        turns: [{ role: 'user', parts: [{ text: 'Проверка' }] }],
+      });
+      setNote(`Подключено (${model.trim()}): ${answer.trim().slice(0, 40)}`);
+    } catch (error) {
+      setNote(`Ошибка: ${error instanceof Error ? error.message : String(error)}`);
+    } finally {
+      setTesting(false);
+    }
+  };
+  const removeKey = () => {
+    const next = { ...saved, key: '' };
+    void platform.writeSetting(AI_CUSTOM_SETTING, next).then(() => {
+      setSaved(next);
+      setNote('Ключ удалён');
+    });
+  };
+  if (saved === null) return null;
+  const edited = () => setNote(null);
+  const escape = (value: string, clear: () => void) => (e: ReactKeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Escape' && value) {
+      e.stopPropagation();
+      clear();
+    }
+  };
+  return (
+    <>
+      <p className="set__hint">
+        Прямое подключение к <b>DeepSeek API</b> (сервер не нужен). Запросы идут напрямую с этого компьютера с вашим ключом.
+        По локальному поиску в промпт автоматически подтягиваются релевантные статьи УК, УПК, КоАП и устава выбранного сервера.
+      </p>
+      <form className="custom-ai" onSubmit={save}>
+        <label className="custom-ai__field">
+          <span className="set__label">Ключ API DeepSeek {saved.key ? '(сохранён)' : ''}</span>
+          <input
+            className="presets__input"
+            type="password"
+            placeholder={saved.key ? 'Вставьте новый ключ, чтобы заменить' : 'sk-…'}
+            autoComplete="off"
+            spellCheck={false}
+            value={key}
+            onChange={(e) => {
+              setKey(e.target.value);
+              edited();
+            }}
+            onKeyDown={escape(key, () => setKey(''))}
+          />
+        </label>
+        <label className="custom-ai__field">
+          <span className="set__label">Модель</span>
+          <div className="set__row">
+            <button
+              type="button"
+              className={model === 'deepseek-chat' ? 'settings__button ai-provider__on' : 'settings__button'}
+              onClick={() => {
+                setModel('deepseek-chat');
+                edited();
+              }}
+            >
+              deepseek-chat (быстрая)
+            </button>
+            <button
+              type="button"
+              className={model === 'deepseek-reasoner' ? 'settings__button ai-provider__on' : 'settings__button'}
+              onClick={() => {
+                setModel('deepseek-reasoner');
+                edited();
+              }}
+            >
+              deepseek-reasoner (думающая)
+            </button>
+          </div>
+          <input
+            className="presets__input"
+            type="text"
+            placeholder="deepseek-chat"
+            autoComplete="off"
+            spellCheck={false}
+            value={model}
+            onChange={(e) => {
+              setModel(e.target.value);
+              edited();
+            }}
+            onKeyDown={escape(model, () => setModel(''))}
+          />
+        </label>
+        <label className="custom-ai__field">
+          <span className="set__label">Адрес API</span>
+          <input
+            className="presets__input"
+            type="url"
+            placeholder={DEFAULT_DEEPSEEK_URL}
+            autoComplete="off"
+            spellCheck={false}
+            value={url}
+            onChange={(e) => {
+              setUrl(e.target.value);
+              edited();
+            }}
+            onKeyDown={escape(url, () => setUrl(''))}
+          />
+        </label>
+        <div className="set__row">
+          <button className="settings__button" type="submit" disabled={!valid}>
+            Сохранить
+          </button>
+          <button className="settings__button" type="button" disabled={!valid || testing} onClick={() => void testConnection()}>
+            {testing ? 'Проверяю…' : 'Проверить'}
+          </button>
+          {saved.key && (
+            <button className="settings__button" type="button" onClick={removeKey}>
+              Удалить ключ
+            </button>
+          )}
+        </div>
+      </form>
+      {note && (
+        <span className="settings__note" role="status">
+          {note}
+        </span>
+      )}
+      <p className="set__hint">Адрес, модель и ключ хранятся только на этом компьютере и не уходят ни в аккаунт, ни на сервер ИИ программы.</p>
+    </>
+  );
+}
+
+function Switch({ label, hint, on, disabled, onChange }: { label: string; hint?: string; on: boolean; disabled?: boolean; onChange: (on: boolean) => void }) {
+  return (
+    <>
+      <div className="set__row">
+        <span className="set__label set__label--strong">{label}</span>
+        <span className="sp" />
+        <button
+          type="button"
+          role="switch"
+          aria-checked={on}
+          aria-label={label}
+          disabled={disabled}
+          className={on ? 'switch switch--on' : 'switch'}
+          onClick={() => onChange(!on)}
+        >
+          <span className="switch__knob" />
+        </button>
+      </div>
+      {hint && <p className="set__hint">{hint}</p>}
+    </>
+  );
+}
+
+/**
+ * Streamer mode: the assistant and the pinned cards stay on the screen but out of OBS, Discord and screenshots.
+ * Nvidia's own recording stops altogether while a window hides itself so — said beside the switch, as players
+ * asked about it (issue #8).
+ */
+function StreamerField() {
+  const platform = usePlatform();
+  const [on, setOn] = useState<boolean | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  useEffect(() => {
+    void platform.readSetting<boolean>(STREAMER_KEY).then((saved) => setOn(!!saved));
+  }, [platform]);
+  const change = (next: boolean) => {
+    setOn(next);
+    setNote(null);
+    platform.setCaptureHidden(next).then(
+      () => void platform.writeSetting(STREAMER_KEY, next),
+      () => {
+        setOn(!next);
+        setNote('Windows не дал скрыть окно от записи экрана.');
+      },
+    );
+  };
+  if (on === null) return null;
+  return (
+    <>
+      <Switch
+        label="Режим стримера"
+        hint="Окно ассистента и закреплённые карточки видно вам, но не видно в OBS, Discord и на записи экрана."
+        on={on}
+        onChange={change}
+      />
+      <p className="set__hint">
+        <b>Внимание:</b> пока режим включён, запись Nvidia (мгновенный повтор, ShadowPlay) не работает совсем — так устроена
+        сама Nvidia. Нужен повтор — выключите режим.
+      </p>
+      {note && (
+        <span className="settings__note" role="alert">
+          {note}
+        </span>
+      )}
+    </>
+  );
+}
+
+/** «Запускать вместе с Windows»: asked of Windows itself, so it shows what really happens at logon. */
+function AutostartSwitch() {
+  const platform = usePlatform();
+  const [on, setOn] = useState<boolean | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    void platform.getAutostart().then(setOn, () => setOn(false));
+  }, [platform]);
+  const available = platform.kind !== 'browser';
+  return (
+    <>
+      <Switch
+        label="Запускать вместе с Windows"
+        hint={
+          available
+            ? 'Ассистент запустится при входе в Windows и будет ждать в трее — откройте его горячей клавишей.'
+            : 'Работает только в установленной программе.'
+        }
+        on={!!on}
+        disabled={on === null || !available}
+        onChange={(next) => {
+          setFailed(false);
+          setOn(next);
+          platform.setAutostart(next).catch(() => {
+            setOn(!next);
+            setFailed(true);
+          });
+        }}
+      />
+      {failed && (
+        <div className="warn" role="alert">
+          <WarnIcon />
+          <span>Windows не дал изменить автозапуск. Попробуйте ещё раз.</span>
+        </div>
+      )}
+    </>
+  );
+}
+
+/** Where the AI's answers come from, when an AI server is known; without one, the player's own Gemini key. */
+function AiProviderField() {
+  const platform = usePlatform();
+  const [server, setServer] = useState<string | null>(null);
+  const [provider, setProvider] = useState<AiProvider>('server');
+  useEffect(() => {
+    void platform.readSetting<string>(AI_SERVER_SETTING).then((saved) => setServer(saved?.trim() || AI_SERVER));
+    void platform.readSetting<AiProvider>(AI_PROVIDER_SETTING).then((saved) => setProvider(saved ?? 'server'));
+  }, [platform]);
+  const choose = (next: AiProvider) => {
+    setProvider(next);
+    void platform.writeSetting(AI_PROVIDER_SETTING, next);
+  };
+  if (server === null) return null;
+  if (!server) return <CustomAiField />;
+  return (
+    <>
+      <div className="ai-provider" role="radiogroup" aria-label="Откуда ответы ИИ">
+        {(
+          [
+            ['server', 'Сервер ИИ'],
+            ['custom', 'Свой ИИ'],
+            ['gemini', 'Свой ключ Gemini'],
+          ] as const
+        ).map(([id, label]) => (
+          <button key={id} type="button" role="radio" aria-checked={provider === id} className={provider === id ? 'settings__button ai-provider__on' : 'settings__button'} onClick={() => choose(id)}>
+            {label}
+          </button>
+        ))}
+      </div>
+      {provider === 'custom' ? (
+        <CustomAiField />
+      ) : provider === 'gemini' ? (
+        <>
+          <p className="set__hint">Gemini не работает из России. Если он у вас работает — ключ бесплатный, у каждого игрока свой.</p>
+          <AiKeyField />
+        </>
+      ) : (
+        <p className="set__hint">Ничего настраивать не нужно: ответы идут через сервер ИИ, с дневным лимитом вопросов на каждый компьютер.</p>
+      )}
+    </>
+  );
+}
+
+export interface SettingsViewProps {
+  pack: ServerPack;
+  organization?: Organization;
+  /** Opens the choice of server, and of organisation, each on its own screen. */
+  onServer: () => void;
+  onOrganization: () => void;
+  /** The first-launch steps again: server, organisation and hotkey in a row. */
+  onEditProfile: () => void;
+  hotkey: string;
+  onHotkey: (accelerator: string) => void;
+  onCapturing: (capturing: boolean) => void;
+  /** The push-to-talk key for a question over the game; empty when off. */
+  voiceHotkey: string;
+  onVoiceHotkey: (accelerator: string) => void;
+  /** Opens the faction's memos, from the leader's part of the account. */
+  onMemos: () => void;
+  /** The quick search's key; empty when off. */
+  quickHotkey: string;
+  onQuickHotkey: (accelerator: string) => void;
+  /** The detention timer's key, empty when off; absent for those who detain no one. */
+  timerHotkey?: string;
+  onTimerHotkey?: (accelerator: string) => void;
+  /**
+   * The notes pinned over the game (issue #40, `notes.ts`): the list, whether they are on show, and their key —
+   * empty when off. `focusAt`: the key was pressed with none written — the first takes the cursor. Absent in a bare
+   * overlay of the tests.
+   */
+  note?: {
+    notes: Note[];
+    pinned: boolean;
+    onNotes: (notes: Note[]) => void;
+    onPin: (on: boolean) => void;
+    hotkey: string;
+    onHotkey: (accelerator: string) => void;
+    /** The keys turning the notes on and back over the game; empty when off. */
+    next: string;
+    onNext: (accelerator: string) => void;
+    prev: string;
+    onPrev: (accelerator: string) => void;
+    focusAt?: number;
+  };
+  /** The faction's phrases for the chat, for their keys in «Клавиши»; absent for those with none. */
+  phrases?: KeysBlockProps['phrases'];
+  opacity: number;
+  onOpacity: (value: number) => void;
+  /** The theme and the accent; without it (a bare overlay in tests) the choice is not shown. */
+  appearance?: AppearanceControl;
+  /** Cards pinned over the game: how many, and unpinning them all at once. */
+  pinnedCards: PinnedCardSummary[];
+  onUnpinCard: (id: string) => void;
+  onUnpinAll: () => void;
+  /** Saved sets of pinned cards, what the next one is called unless named, and saving, showing, deleting one. */
+  presets: { id: string; name: string; count: number }[];
+  nextPresetName: string;
+  onSavePreset: (name: string) => void;
+  onApplyPreset: (id: string) => void;
+  onDeletePreset: (id: string) => void;
+  /** Opens «Что изменилось» for the recent updates of the laws. */
+  onChanges: () => void;
+  updates: Updates;
+  onPrivacy: () => void;
+  /** Checking GitHub for newer laws, without a new version of the app. */
+  laws?: Pick<Laws, 'status' | 'check'>;
+  /** Opens what is new in every version. */
+  onHistory: () => void;
+  /** A part to bring into view — the account from the side column's profile, what is pinned from its pin — asked for at `at`. */
+  focus?: { section: SettingsSection; at: number };
+  /** Keeps the current page when a child screen temporarily replaces the settings. */
+  onSectionChange?: (section: SettingsSection) => void;
+}
+
+/** The settings screen: what the helper works with, how it looks, the laws, updates and the app itself. */
+export function SettingsView({
+  pack,
+  organization,
+  onServer,
+  onOrganization,
+  hotkey,
+  onHotkey,
+  onCapturing,
+  voiceHotkey,
+  onVoiceHotkey,
+  quickHotkey,
+  onQuickHotkey,
+  timerHotkey,
+  onTimerHotkey,
+  note,
+  phrases,
+  onChanges,
+  updates,
+  laws,
+  focus,
+  onSectionChange,
+}: SettingsViewProps) {
+  const initialSection: SettingsSection =
+    focus?.section && ['main', 'ai', 'laws', 'keys', 'admin'].includes(focus.section) ? focus.section : 'main';
+  const [active, setActive] = useState<SettingsSection>(initialSection);
+  const page = useRef<HTMLDivElement>(null);
+  const show = (section: SettingsSection) => {
+    setActive(section);
+    onSectionChange?.(section);
+  };
+  useEffect(() => {
+    if (focus?.section && ['main', 'ai', 'laws', 'keys', 'admin'].includes(focus.section)) {
+      setActive(focus.section);
+    }
+  }, [focus?.section, focus?.at]);
+  useEffect(() => {
+    if (page.current) page.current.scrollTop = 0;
+  }, [active, focus?.at]);
+  const can = useCapabilities();
+  const sections = can.has('admin') ? [...SECTIONS, ADMIN_SECTION] : SECTIONS;
+  useEffect(() => {
+    if (active === 'admin' && !can.has('admin')) setActive('main');
+  }, [active, can]);
+  const title = active === 'account' ? 'Аккаунт' : sections.find((section) => section.id === active)?.label ?? 'Основное';
+  const checking = updates.status.kind === 'checking' || updates.status.kind === 'installing';
+
+  return (
+    <div className="settings" role="group" aria-label="Настройки">
+      <nav className="setnav" aria-label="Разделы настроек">
+        {sections.map((section) => (
+          <button
+            key={section.id}
+            className="setnav__item"
+            type="button"
+            aria-current={active === section.id ? 'true' : undefined}
+            onClick={() => show(section.id)}
+          >
+            {section.icon}
+            <span>{section.label}</span>
+          </button>
+        ))}
+      </nav>
+
+      <div className="settings__body" ref={page}>
+      <header className="settings__page-head">
+        <h2>{title}</h2>
+        <p>{SECTION_HINTS[active]}</p>
+      </header>
+
+      <div className="settings__part" id={sectionId('main')} hidden={active !== 'main'}>
+      <Block title="Сервер и фракция">
+        <Row label="Сервер" value={pack.server.name}>
+          <button className="settings__button" type="button" aria-label="Сменить сервер" onClick={onServer}>
+            Сменить
+          </button>
+        </Row>
+        <Row label="Фракция" value={organization && organization.id !== 'none' ? organization.name : 'Без организации (гражданский)'}>
+          <button className="settings__button" type="button" aria-label="Сменить фракцию" onClick={onOrganization}>
+            Сменить
+          </button>
+        </Row>
+        <p className="set__hint">
+          Законы и правила берутся из базы выбранного сервера. Фракция передаётся в ИИ-разбор, чтобы он оценивал именно
+          ваши права, полномочия и право находиться на территории.
+        </p>
+      </Block>
+
+      <Block title="Настройки игры">
+        <p className="set__hint">
+          <b>Тип экрана — «Оконный без рамки»</b> (GTA V → «Графика»): поверх полноэкранного режима Windows других окон не
+          показывает, и ассистента не будет видно.
+        </p>
+        <p className="set__hint">
+          <b>«Отключение звука при потере фокуса» — «Выкл»</b> (GTA V → «Аудио»): иначе, пока открыт ассистент, игра глушит
+          звук.
+        </p>
+      </Block>
+
+      <Block title="Запуск">
+        <AutostartSwitch />
+      </Block>
+
+      <Block title="Стрим и запись">
+        <StreamerField />
+      </Block>
+      </div>
+
+      <div className="settings__part" id={sectionId('ai')} hidden={active !== 'ai'}>
+      <Block title="ИИ-разбор">
+        <AiProviderField />
+      </Block>
+      </div>
+
+      <div className="settings__part" id={sectionId('laws')} hidden={active !== 'laws'}>
+      <Block title="Законы">
+        <Row label="Актуально на" value={formatDate(pack.version)} />
+        <Row label="Версия законов" value={packLabel(pack)} />
+        <button className="settings__button" type="button" onClick={onChanges}>
+          Что изменилось в законах
+        </button>
+        {laws && (
+          <div className="set__row">
+            <button className="settings__button" type="button" disabled={laws.status.kind === 'checking'} onClick={laws.check}>
+              Проверить законы
+            </button>
+            <span className="settings__note" role="status" aria-label="Проверка законов">
+              {lawsNote(laws.status)}
+            </span>
+          </div>
+        )}
+        <p className="set__hint">Новые законы приходят с GitHub сами, без обновления программы.</p>
+      </Block>
+
+      <Block title="Обновления">
+        <div className="set__row">
+          <button className="settings__button" type="button" disabled={checking} onClick={updates.check}>
+            Проверить обновления
+          </button>
+          <span className="settings__note" role="status">
+            {updateNote(updates.status)}
+          </span>
+        </div>
+        <label className="set__row settings__check">
+          <input type="checkbox" checked={updates.auto} onChange={(e) => updates.setAuto(e.target.checked)} />
+          <span>Проверять обновления автоматически</span>
+        </label>
+      </Block>
+      </div>
+
+      <div className="settings__part" id={sectionId('keys')} hidden={active !== 'keys'}>
+      <Block title="Горячие клавиши">
+        <KeysBlock
+          hotkey={hotkey}
+          onHotkey={onHotkey}
+          voiceHotkey={voiceHotkey}
+          onVoiceHotkey={onVoiceHotkey}
+          quickHotkey={quickHotkey}
+          onQuickHotkey={onQuickHotkey}
+          timerHotkey={timerHotkey}
+          onTimerHotkey={onTimerHotkey}
+          notes={note && { notes: note.notes, onNotes: note.onNotes, hotkey: note.hotkey, onHotkey: note.onHotkey, next: note.next, onNext: note.onNext, prev: note.prev, onPrev: note.onPrev }}
+          phrases={phrases}
+          onCapturing={onCapturing}
+        />
+      </Block>
+      </div>
+
+      {can.has('admin') && (
+        <div className="settings__part" id={sectionId('admin')} hidden={active !== 'admin'}>
+          <Block title="Администратор">
+            <AdminSection />
+          </Block>
+          <Block title="Отзывы об ИИ">
+            <AiMarksAdmin />
+          </Block>
+        </div>
+      )}
+      </div>
+    </div>
+  );
+}
