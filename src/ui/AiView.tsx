@@ -79,6 +79,7 @@ export function AiHead({
   reset,
   back,
   onHistory,
+  side,
 }: {
   tab: AiTab;
   onTab: (tab: AiTab) => void;
@@ -87,6 +88,8 @@ export function AiHead({
   back?: { label: string; onClick: () => void };
   /** The earlier conversations, in a panel over the chat. */
   onHistory?: () => void;
+  /** Top perspective switcher: Атака | Защита. */
+  side?: { value: Perspective; onChange: (next: Perspective) => void };
 }) {
   // «Дела» for the forces of the state, a plain «История» for the others.
   const history = useContext(AiAccess)?.has('ai.cases') === false ? 'История' : 'Дела';
@@ -100,6 +103,22 @@ export function AiHead({
         </button>
       ) : (
         <AiTabs tab={tab} onTab={onTab} />
+      )}
+      {side && (
+        <div className="ai__tabs tabs" role="radiogroup" aria-label="Режим разбора">
+          {PERSPECTIVES.map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              role="radio"
+              aria-checked={side.value === p.id}
+              className={side.value === p.id ? 'tabs__btn tabs__btn--on' : 'tabs__btn'}
+              onClick={() => side.onChange(p.id)}
+            >
+              {p.label}
+            </button>
+          ))}
+        </div>
       )}
       <span className="sp" />
       {onHistory && (
@@ -223,7 +242,20 @@ export function AiView({
 
   return (
     <section ref={topRef} className="art ai" aria-label="ИИ-разбор">
-      <AiHead tab="chat" onTab={onTab} onHistory={onHistory} reset={chat.messages.length > 0 ? { label: 'Новый чат', disabled: chat.busy, onClick: chat.clear } : undefined} />
+      <AiHead
+        tab="chat"
+        onTab={onTab}
+        onHistory={onHistory}
+        side={{
+          value: chat.side,
+          onChange: (next) => {
+            chat.setSide(next);
+            const lastAi = [...chat.messages].reverse().find((m) => m.role === 'ai' && m.analysis);
+            if (lastAi && !chat.busy) void chat.showSide(lastAi.id, next);
+          },
+        }}
+        reset={chat.messages.length > 0 ? { label: 'Новый чат', disabled: chat.busy, onClick: chat.clear } : undefined}
+      />
 
       {chat.messages.length === 0 && (
         <div className="ai__intro">

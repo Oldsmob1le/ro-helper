@@ -215,6 +215,9 @@ export interface AiChat {
   setChoice: (choice: ScopeChoice) => void;
   /** The case so far: its facts, assumptions and articles; null before the first answer. */
   current: CaseState | null;
+  /** The active perspective chosen at the top: Атака (state) or Защита (lawyer). */
+  side: Perspective;
+  setSide: (side: Perspective) => void;
   /** The sides the player's profile may see a case from. */
   perspectives: Perspective[];
   /** Asks; resolves with the answer, or a failed one saying why — or nothing while another question is on its way. */
@@ -263,6 +266,7 @@ export function useAiChat(platform: PlatformAdapter, pack: ServerPack, organizat
   const [busy, setBusy] = useState(false);
   const [depth, setDepthState] = useState<Depth>('quick');
   const [choice, setChoiceState] = useState<ScopeChoice>('law');
+  const [side, setSide] = useState<Perspective>('state');
   const nextId = useRef(1);
   // The messages as last rendered, for a question asked from an event: read there, never while rendering.
   const current = useRef(messages);
@@ -371,17 +375,16 @@ export function useAiChat(platform: PlatformAdapter, pack: ServerPack, organizat
           const check = await checkMyAnswer({ provider: service, pack, organization, situation: lastQuestion, answer: question, previous });
           return finish({ text: answerCheckText(check), answerCheck: check });
         }
-        const side = PERSPECTIVES.find((p) => p.id === perspective)?.label;
+        const chosenPerspective = perspective ?? side;
+        const sideLabel = PERSPECTIVES.find((p) => p.id === chosenPerspective)?.label;
         const outcome = await answerQuestion({
           aliases: () => (aliases.current ??= loadAliases(platform)),
           provider: service,
           pack,
           organization,
-          message: perspective && previous ? `Разбери это же дело с точки зрения: ${side}.` : question,
+          message: perspective && previous ? `Разбери это же дело с точки зрения: ${sideLabel}.` : question,
           previous,
-          // Each answer is for a side: the one asked for, or the player's own — an officer gets what to do, a citizen
-          // their rights, the defence what to check. A new case told as done to the player is the citizen's.
-          perspective: perspective ?? (previous ? perspectivesFor(organization)[0] : sideOfQuestion(question, organization)),
+          perspective: chosenPerspective,
           ...(perspective && previous ? { rerun: true } : {}),
           // A long situation, a test, a matter for a court: the full analysis without being asked (protocol/depth.ts).
           depth: options.brief ? 'quick' : (options.depth ?? (depth === 'quick' && wantsFullAnalysis(question) ? 'full' : depth)),
@@ -406,7 +409,7 @@ export function useAiChat(platform: PlatformAdapter, pack: ServerPack, organizat
         setBusy(false);
       }
     },
-    [busy, platform, pack, organization, depth, choice, answering],
+    [busy, platform, pack, organization, depth, choice, side, answering],
   );
 
   const showSide = useCallback(
@@ -535,6 +538,8 @@ export function useAiChat(platform: PlatformAdapter, pack: ServerPack, organizat
     setDepth,
     choice,
     setChoice,
+    side,
+    setSide,
     current: caseOf(messages) ?? null,
     perspectives: perspectivesFor(organization),
     send,
