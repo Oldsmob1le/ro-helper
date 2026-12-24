@@ -196,7 +196,7 @@ export function rulesAsNorms(answer: LegalAnswer, sources: Source[]): LegalAnswe
  * Universal semantic selector over the ENTIRE law catalog of the server (УК, КоАП, УПК, ФЗ, ФКЗ, законы г. Москвы):
  * picks up to 10 exact articles whose disposition or authority rule fits the situation — even in plain everyday words.
  */
-async function pickCodeArticles(provider: AiProvider, pack: ServerPack, situation: string, cache?: string): Promise<SearchHit[]> {
+async function pickCodeArticles(provider: AiProvider, pack: ServerPack, situation: string, organization?: Organization, cache?: string): Promise<SearchHit[]> {
   const docs = pack.documents.filter((d) => (d.kind === 'penal-code' || d.kind === 'law') && d.articles.some((a) => a.title?.trim()));
   if (!docs.length) return [];
   const byKey = new Map<string, ServerPack['documents'][number]>();
@@ -211,14 +211,19 @@ async function pickCodeArticles(provider: AiProvider, pack: ServerPack, situatio
       return `[${code}] ${d.short} (${d.title}): ${titles}`;
     })
     .join('\n');
+  const orgHint =
+    organization && organization.id !== 'none'
+      ? `ОРГАНИЗАЦИЯ ИГРОКА: ${organization.name}. Обязательно проверяй профильный ФЗ/ФКЗ этой организации!\n`
+      : '';
   const system =
     'Ты — юридический индекс-классификатор для GTA RP-сервера. Тебе дан полный каталог законов сервера (УК, КоАП, УПК, ФКЗ, ФЗ, законы г. Москвы).\n' +
-    'СНАЧАЛА в поле "reasoning" кратко (1–2 предложения) определи: 1) кто действует и против кого (учитывай, что игрок описывает наблюдаемое нарушение кратко, а если он силовик — действие против него касается представителя власти), 2) чьё имущество или чья территория (посторонний в служебной машине или на чужой режимной территории — это вероятное правонарушение, а не «просто едет/стоит»), 3) какие специальные статьи УК/КоАП подходят по смыслу диспозиции.\n' +
-    'ЗАТЕМ в "picks" выбери до 10 самых точных статей из разных документов:\n' +
-    'ЗАТЕМ в "picks" выбери до 10 самых точных статей из разных документов:\n' +
+    orgHint +
+    'СНАЧАЛА в поле "reasoning" кратко (1–2 предложения) определи: 1) кто действует и против кого (учитывай, что игрок описывает наблюдаемое нарушение кратко, а если он силовик — действие против него касается представителя власти), 2) чьё имущество или чья территория (посторонний в служебной машине или на чужой режимной территории — это вероятное правонарушение, а не «просто едет/стоит»), 3) какие специальные статьи УК/КоАП, профильного ФЗ/ФКЗ организации игрока и закона о территориях подходят по смыслу диспозиции.\n' +
+    'ЗАТЕМ в "picks" выбери до 14 самых точных статей из разных документов:\n' +
+    '- статьи профильного ФЗ/ФКЗ организации игрока (например, О ФСБ, О полиции) о полномочиях, надзоре и подразделениях;\n' +
+    '- статьи закона г. Москвы «О статусе гос. собственности и территорий» о доступе на закрытые/охраняемые/режимные объекты;\n' +
     '- специальные статьи с санкцией (УК и/или КоАП), чья ДИСПОЗИЦИЯ подходит к действию (при защите игрока — статьи против незаконных действий оппонента, а не против самого игрока);\n' +
-    '- статьи УПК (основания и порядок задержания, неприкосновенность, подследственность);\n' +
-    '- статьи ФЗ/ФКЗ/законов г. Москвы о полномочиях организации игрока и пропускном режиме территории (например, доступ на режимные объекты для ФСБ/СКР/прокуратуры).\n' +
+    '- статьи УПК (основания и порядок задержания, неприкосновенность, подследственность).\n' +
     'Ответь ТОЛЬКО JSON: {"reasoning": "...", "picks": [{"doc": "D1", "article": "93"}, {"doc": "D3", "article": "51"}]}.\n\nКАТАЛОГ ЗАКОНОВ:\n' +
     catalog;
   try {
@@ -230,7 +235,7 @@ async function pickCodeArticles(provider: AiProvider, pack: ServerPack, situatio
       ...(cache ? { cache: `laws:${cache}` } : {}),
     });
     const parsed = readJson(raw) as { picks?: unknown };
-    const picks = Array.isArray(parsed?.picks) ? parsed.picks.slice(0, 10) : [];
+    const picks = Array.isArray(parsed?.picks) ? parsed.picks.slice(0, 14) : [];
     const out: SearchHit[] = [];
     const seen = new Set<string>();
     for (const item of picks) {
@@ -262,7 +267,7 @@ export async function analyse(input: AnalyseInput): Promise<Analysis> {
   const rerun = !!(input.rerun && previous);
   const searchText = previous ? (rerun ? previous.facts.join('. ') : `${previous.facts.join('. ')}\n${message}`) : message;
   let terms = input.terms ?? (rerun ? [] : undefined);
-  const ukPickPromise = scope !== 'server_rule' && !rerun ? pickCodeArticles(provider, inScope, searchText, previous ? undefined : message) : Promise.resolve([] as SearchHit[]);
+  const ukPickPromise = scope !== 'server_rule' && !rerun ? pickCodeArticles(provider, inScope, searchText, organization, previous ? undefined : message) : Promise.resolve([] as SearchHit[]);
   if (!terms) {
     aiCalls += 1;
     terms = (await searchTerms(provider, searchText, scope, false, previous ? undefined : message)).phrases;
