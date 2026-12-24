@@ -64,7 +64,10 @@ export async function renderApp(options: RenderOptions = {}) {
       </AccountProvider>
     </PlatformProvider>,
   );
+  const user = userEvent.setup();
+  const pinInput = screen.queryByLabelText('PIN-код');
+  if (pinInput) await user.type(pinInput, '3101');
   if (profile) await screen.findByRole('searchbox', { name: 'Поиск по законам' });
   else await screen.findByRole('heading', { name: 'Выберите сервер' });
-  return { platform, accounts, user: userEvent.setup() };
+  return { platform, accounts, user };
 }
