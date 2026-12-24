@@ -116,6 +116,7 @@ export function openaiProvider({ url, key, model, headers }: CustomAi, schema?: 
         headers: { 'Content-Type': 'application/json', ...(key ? { Authorization: `Bearer ${key}` } : {}), ...headers },
         body: JSON.stringify({
           model,
+          temperature: 0,
           messages: [{ role: 'system', content: request.system }, ...asMessages(request.turns)],
           ...(json ? { response_format: schema ? { type: 'json_schema', schema, strict: true } : { type: 'json_object' } } : {}),
         }),
